@@ -1,0 +1,29 @@
+* Day 3 Testbench: Static DC Voltage Sweep for P and AP States
+* Sweeps Vbias from -1.0 V to +1.0 V (step 0.01 V, 201 points)
+
+.include mtj_behav.lib
+
+* Independent DC bias source
+Vbias v_src 0 DC 0
+
+* Branch 1: Parallel state (state_init = 0)
+Vmeas_p v_src vp DC 0
+Xmtj_p vp 0 mtj_behav PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0
+
+* Branch 2: Anti-Parallel state (state_init = 1)
+Vmeas_ap v_src vap DC 0
+Xmtj_ap vap 0 mtj_behav PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=1
+
+.options reltol=1e-7 abstol=1e-12 vntol=1e-9
+
+.dc Vbias -1.0 1.0 0.01
+
+.control
+run
+set wr_vecnames
+set wr_singlescale
+wrdata ../data/sim_static_dc.txt v(v_src) i(Vmeas_p) i(Vmeas_ap) v(Xmtj_p.r_eff) v(Xmtj_ap.r_eff) v(Xmtj_ap.tmr)
+quit
+.endc
+
+.end
