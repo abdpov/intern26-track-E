@@ -1,0 +1,1 @@
+append XSCHEM_LIBRARY_PATH :/usr/share/xschem/xschem_library:.

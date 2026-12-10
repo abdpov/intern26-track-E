@@ -1,4 +1,4 @@
-* Behavioural MTJ Subcircuit (Day 3: Static Two-State & Bias-Dependent TMR)
+* Behavioural MTJ Subcircuit (Day 3 + Day 4: Bias-Dependent TMR & Current-Threshold Latching)
 * Terminals:
 *   p : Positive (Free Layer) terminal
 *   n : Negative (Reference Layer) terminal
@@ -6,21 +6,38 @@
 *   RP         : Parallel resistance [Ohm] (default 2500)
 *   TMR0       : Zero-bias TMR ratio (default 1.5 = 150%)
 *   Vh         : Half-maximum TMR bias voltage [V] (default 0.5)
-*   state_init : Fixed state (0 = Parallel, 1 = Anti-Parallel)
+*   state_init : Initial/fixed state (0 = Parallel, 1 = Anti-Parallel)
+*   dyn        : Mode selector (0 = static fixed state, 1 = dynamic current-threshold latching)
+*   Ic_p2ap    : Critical switching current P -> AP [A] (default +100 uA)
+*   Ic_ap2p    : Critical switching current AP -> P [A] (default -80 uA)
+*   tau_sw     : Switching time constant [s] (default 0.5 ns)
+*   k_i        : Current-threshold steepness factor (default 40)
 
-.subckt mtj_behav p n PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0
+.subckt mtj_behav p n PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0 dyn=0 Ic_p2ap=100u Ic_ap2p=-80u tau_sw=0.5n k_i=40
 
-* Smooth state variable s in [0, 1] (0 = P, 1 = AP)
-* Clamped smoothly via tanh for numerical stability in DC/transient Newton-Raphson
-Bstate s 0 V = {max(0, min(1, state_init))}
+* 0V ammeter to sense exact device current I(Vsense) flowing from p to n
+Vsense p p_int DC 0
+
+* Smooth threshold trigger functions (C-infinity tanh transitions)
+* Normalize current difference by |Ic_p2ap| for dimensionless steepness
+Bset set_trig 0 V = 0.5 * (1 + tanh({k_i} * (I(Vsense) - {Ic_p2ap}) / abs({Ic_p2ap})))
+Brst rst_trig 0 V = 0.5 * (1 + tanh({k_i} * ({Ic_ap2p} - I(Vsense)) / abs({Ic_ap2p})))
+
+* State node s in [0, 1]:
+*   dyn=0 : static mode, s = clip(state_init, 0, 1)
+*   dyn=1 : bistable latching ODE:
+*           tau_sw * ds/dt = set*(1-s) - rst*s + s*(1-s)*(2*s-1)
+Cstate s 0 1 ic={state_init}
+Bstate 0 s I = {dyn} * (V(set_trig) * (1 - V(s)) - V(rst_trig) * V(s) + V(s) * (1 - V(s)) * (2 * V(s) - 1)) / {tau_sw} + (1 - {dyn}) * ({max(0, min(1, state_init))} - V(s)) / 1e-12
 
 * Bias-dependent TMR roll-off: TMR(V) = TMR0 / (1 + (V / Vh)^2)
-Btmr tmr 0 V = {TMR0} / (1 + pow(V(p,n) / {Vh}, 2))
+Btmr tmr 0 V = {TMR0} / (1 + pow(V(p_int, n) / {Vh}, 2))
 
 * Effective MTJ resistance: R(V, s) = RP * (1 + s * TMR(V))
-Brmtj r_eff 0 V = {RP} * (1 + V(s) * V(tmr))
+Brmtj r_eff 0 V = {RP} * (1 + max(0, min(1, V(s))) * V(tmr))
 
 * Voltage-controlled current source (B-element) representing MTJ I-V
-Bmtj p n I = V(p,n) / V(r_eff)
+* Guarded with max(..., RP) so initial Newton iteration never divides by zero
+Bmtj p_int n I = V(p_int, n) / max(V(r_eff), {RP})
 
 .ends mtj_behav

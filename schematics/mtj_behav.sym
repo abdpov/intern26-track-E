@@ -1,0 +1,22 @@
+v {xschem version=3.4.4 file_version=1.2}
+G {}
+K {type=primitive
+format="@name @pinlist @symname PARAMS: RP=@RP TMR0=@TMR0 Vh=@Vh state_init=@state_init dyn=@dyn Ic_p2ap=@Ic_p2ap Ic_ap2p=@Ic_ap2p tau_sw=@tau_sw k_i=@k_i"
+template="name=X1 RP=2500 TMR0=1.5 Vh=0.5 state_init=0 dyn=1 Ic_p2ap=100u Ic_ap2p=-80u tau_sw=0.5n k_i=40"
+}
+V {}
+S {}
+E {}
+L 4 -20 -10 20 -10 {}
+L 4 -20 10 20 10 {}
+L 4 -20 -10 -20 10 {}
+L 4 20 -10 20 10 {}
+L 4 0 -40 0 -10 {}
+L 4 0 10 0 40 {}
+L 4 -12 0 12 0 {}
+B 5 -2.5 -42.5 2.5 -37.5 {name=p dir=inout}
+B 5 -2.5 37.5 2.5 42.5 {name=n dir=inout}
+T {@name} 25 -15 0 0 0.25 0.25 {}
+T {MTJ} -12 -24 0 0 0.25 0.25 {}
+T {p} 5 -35 0 0 0.2 0.2 {}
+T {n} 5 22 0 0 0.2 0.2 {}
