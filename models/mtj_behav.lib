@@ -1,4 +1,4 @@
-* Behavioural MTJ Subcircuit (Day 3 + Day 4: Bias-Dependent TMR & Current-Threshold Latching)
+* Behavioural MTJ Subcircuit (Week 1 + Week 2 Day 8: Sun/Koch Switching Delay & Parasitics)
 * Terminals:
 *   p : Positive (Free Layer) terminal
 *   n : Negative (Reference Layer) terminal
@@ -7,37 +7,52 @@
 *   TMR0       : Zero-bias TMR ratio (default 1.5 = 150%)
 *   Vh         : Half-maximum TMR bias voltage [V] (default 0.5)
 *   state_init : Initial/fixed state (0 = Parallel, 1 = Anti-Parallel)
-*   dyn        : Mode selector (0 = static fixed state, 1 = dynamic current-threshold latching)
+*   dyn        : Mode selector:
+*                  0 = static fixed state (Week 1 Day 3)
+*                  1 = fixed-tau_sw threshold latching (Week 1 Day 4-7)
+*                  2 = Sun/Koch overdrive-dependent switching delay (Week 2 Day 8+)
 *   Ic_p2ap    : Critical switching current P -> AP [A] (default +100 uA)
 *   Ic_ap2p    : Critical switching current AP -> P [A] (default -80 uA)
-*   tau_sw     : Switching time constant [s] (default 0.5 ns)
+*   tau_sw     : Fixed switching time constant for dyn=1 [s] (default 0.5 ns)
+*   tau0       : Intrinsic precessional attempt time for dyn=2 [s] (default 0.5 ns)
+*   theta0     : Initial thermal misalignment angle for dyn=2 [rad] (default 0.05)
+*   tau_latch  : Bistable restoring time constant for dyn=2 [s] (default 5.0 ns)
 *   k_i        : Current-threshold steepness factor (default 40)
+*   Cmtj       : Parallel junction parasitic capacitance [F] (default 2 fF)
 
-.subckt mtj_behav p n PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0 dyn=0 Ic_p2ap=100u Ic_ap2p=-80u tau_sw=0.5n k_i=40
+.subckt mtj_behav p n PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0 dyn=0 Ic_p2ap=100u Ic_ap2p=-80u tau_sw=0.5n tau0=0.5n theta0=0.05 tau_latch=5.0n k_i=40 Cmtj=2f
 
 * 0V ammeter to sense exact device current I(Vsense) flowing from p to n
 Vsense p p_int DC 0
 
-* Smooth threshold trigger functions (C-infinity tanh transitions)
-* Normalize current difference by |Ic_p2ap| for dimensionless steepness
+* --- Mode dyn=1: Smooth tanh threshold triggers ---
 Bset set_trig 0 V = 0.5 * (1 + tanh({k_i} * (I(Vsense) - {Ic_p2ap}) / abs({Ic_p2ap})))
 Brst rst_trig 0 V = 0.5 * (1 + tanh({k_i} * ({Ic_ap2p} - I(Vsense)) / abs({Ic_ap2p})))
 
-* State node s in [0, 1]:
-*   dyn=0 : static mode, s = clip(state_init, 0, 1)
-*   dyn=1 : bistable latching ODE:
-*           tau_sw * ds/dt = set*(1-s) - rst*s + s*(1-s)*(2*s-1)
+* --- Mode dyn=2: Sun/Koch overdrive-dependent switching rates ---
+* tau_eff0 = tau0 * ln(pi / (2 * theta0))
+* Overdrive ratios: u_p = I/Ic_p2ap - 1, u_m = I/Ic_ap2p - 1
+Bovp u_p 0 V = I(Vsense) / {Ic_p2ap} - 1
+Bovm u_m 0 V = I(Vsense) / {Ic_ap2p} - 1
+
+* Smooth positive-overdrive rates [1/s]
+Brset r_set 0 V = (0.5 * (V(u_p) + sqrt(V(u_p)*V(u_p) + 1e-6)) * 0.5 * (1 + tanh({k_i} * V(u_p)))) / ({tau0} * ln(3.141592653589793 / (2 * {theta0})))
+Brrst r_rst 0 V = (0.5 * (V(u_m) + sqrt(V(u_m)*V(u_m) + 1e-6)) * 0.5 * (1 + tanh({k_i} * V(u_m)))) / ({tau0} * ln(3.141592653589793 / (2 * {theta0})))
+
+* State capacitor node s in [0, 1]
 Cstate s 0 1 ic={state_init}
-Bstate 0 s I = {dyn} * (V(set_trig) * (1 - V(s)) - V(rst_trig) * V(s) + V(s) * (1 - V(s)) * (2 * V(s) - 1)) / {tau_sw} + (1 - {dyn}) * ({max(0, min(1, state_init))} - V(s)) / 1e-12
+Bstate 0 s I = ({dyn} == 0 ? ({max(0, min(1, state_init))} - V(s)) / 1e-12 : ({dyn} == 1 ? (V(set_trig) * (1 - V(s)) - V(rst_trig) * V(s) + V(s) * (1 - V(s)) * (2 * V(s) - 1)) / {tau_sw} : (V(r_set) * (1 - V(s)) - V(r_rst) * V(s) + V(s) * (1 - V(s)) * (2 * V(s) - 1) / {tau_latch})))
 
 * Bias-dependent TMR roll-off: TMR(V) = TMR0 / (1 + (V / Vh)^2)
 Btmr tmr 0 V = {TMR0} / (1 + pow(V(p_int, n) / {Vh}, 2))
 
-* Effective MTJ resistance: R(V, s) = RP * (1 + s * TMR(V))
+* Effective MTJ resistance: R(V, s) = RP * (1 + clip(s,0,1) * TMR(V))
 Brmtj r_eff 0 V = {RP} * (1 + max(0, min(1, V(s))) * V(tmr))
 
 * Voltage-controlled current source (B-element) representing MTJ I-V
-* Guarded with max(..., RP) so initial Newton iteration never divides by zero
 Bmtj p_int n I = V(p_int, n) / max(V(r_eff), {RP})
+
+* Parallel junction parasitic capacitance (1-5 fF)
+Cpar p_int n {Cmtj}
 
 .ends mtj_behav

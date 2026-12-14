@@ -1,0 +1,33 @@
+* Day 8 Testbench: Sun/Koch Dynamic Switching Delay, Pulse Rejection & Cmtj
+* Pulse sequence (dyn=2, state_init=0, Cmtj=2f):
+*   2-22 ns  : Sub-threshold pulse (+90 uA < 100 uA) -> must NOT flip
+*   26-26.5ns: Ultra-narrow supercritical pulse (+150 uA, 0.5 ns) -> must NOT flip
+*   32-38 ns : Sufficient write pulse (+200 uA, 6 ns) -> MUST flip P -> AP
+*   44-52 ns : Sufficient reset pulse (-160 uA, 8 ns) -> MUST flip AP -> P
+
+.include mtj_behav.lib
+
+Ibias 0 v_src PWL(
++ 0n    0u
++ 2n    0u     2.05n   90u   21.95n  90u   22n    0u
++ 26n   0u    26.05n  150u   26.50n 150u   26.55n 0u
++ 32n   0u    32.05n  200u   37.95n 200u   38n    0u
++ 44n   0u    44.05n -160u   51.95n -160u  52n    0u
++ 58n   0u)
+
+Vmeas v_src vp DC 0
+
+Xmtj vp 0 mtj_behav PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0 dyn=2 Ic_p2ap=100u Ic_ap2p=-80u tau0=0.5n theta0=0.05 tau_latch=5.0n k_i=40 Cmtj=2f
+
+.options reltol=1e-6 abstol=1e-12 vntol=1e-9 method=gear
+.tran 0.02n 58n uic
+
+.control
+run
+set wr_vecnames
+set wr_singlescale
+wrdata ../data/sim_day8_pulse_test.txt v(vp) i(Vmeas) v(Xmtj.s) v(Xmtj.r_eff)
+quit
+.endc
+
+.end
