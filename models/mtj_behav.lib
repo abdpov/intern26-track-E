@@ -56,3 +56,26 @@ Bmtj p_int n I = V(p_int, n) / max(V(r_eff), {RP})
 Cpar p_int n {Cmtj}
 
 .ends mtj_behav
+
+* 3-terminal Dynamic MTJ Subcircuit with State-Monitor Pin (Week 2 Day 10)
+* Terminals: p (Free Layer), n (Reference Layer), state_out (0=P, 1=AP)
+.subckt mtj_dyn p n state_out PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0 Ic_p2ap=100u Ic_ap2p=-80u tau0=0.5n theta0=0.05 tau_latch=5.0n k_i=40 Cmtj=2f
+
+Vsense p p_int DC 0
+Bovp u_p 0 V = I(Vsense) / {Ic_p2ap} - 1
+Bovm u_m 0 V = I(Vsense) / {Ic_ap2p} - 1
+Brset r_set 0 V = (0.5 * (V(u_p) + sqrt(V(u_p)*V(u_p) + 1e-6)) * 0.5 * (1 + tanh({k_i} * V(u_p)))) / ({tau0} * ln(3.141592653589793 / (2 * {theta0})))
+Brrst r_rst 0 V = (0.5 * (V(u_m) + sqrt(V(u_m)*V(u_m) + 1e-6)) * 0.5 * (1 + tanh({k_i} * V(u_m)))) / ({tau0} * ln(3.141592653589793 / (2 * {theta0})))
+
+Cstate s 0 1 ic={state_init}
+Bstate 0 s I = V(r_set) * (1 - V(s)) - V(r_rst) * V(s) + V(s) * (1 - V(s)) * (2 * V(s) - 1) / {tau_latch}
+
+Btmr tmr 0 V = {TMR0} / (1 + pow(V(p_int, n) / {Vh}, 2))
+Brmtj r_eff 0 V = {RP} * (1 + max(0, min(1, V(s))) * V(tmr))
+Bmtj p_int n I = V(p_int, n) / max(V(r_eff), {RP})
+Cpar p_int n {Cmtj}
+
+* Buffered state-monitor output pin (10 kOhm output impedance, safe for floating/loaded)
+Bmon state_out 0 V = max(0, min(1, V(s)))
+
+.ends mtj_dyn

@@ -1,8 +1,8 @@
 v {xschem version=3.4.4 file_version=1.2}
 G {}
 K {type=primitive
-format="@name @pinlist @symname PARAMS: RP=@RP TMR0=@TMR0 Vh=@Vh state_init=@state_init dyn=@dyn Ic_p2ap=@Ic_p2ap Ic_ap2p=@Ic_ap2p tau_sw=@tau_sw k_i=@k_i"
-template="name=X1 RP=2500 TMR0=1.5 Vh=0.5 state_init=0 dyn=1 Ic_p2ap=100u Ic_ap2p=-80u tau_sw=0.5n k_i=40"
+format="@name @pinlist @symname PARAMS: RP=@RP TMR0=@TMR0 Vh=@Vh state_init=@state_init dyn=@dyn Ic_p2ap=@Ic_p2ap Ic_ap2p=@Ic_ap2p tau0=@tau0 Cmtj=@Cmtj"
+template="name=X1 RP=2500 TMR0=1.5 Vh=0.5 state_init=0 dyn=2 Ic_p2ap=100u Ic_ap2p=-80u tau0=0.5n Cmtj=2f"
 }
 V {}
 S {}

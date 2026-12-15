@@ -1,0 +1,25 @@
+** sch_path: /mnt/c/Users/User/mtj-ngspice-model/schematics/tb_mtj_day10_param.sch
+**.subckt tb_mtj_day10_param
+Xmtj_base vp1 GND s1 mtj_dyn PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0 Ic_p2ap=100u Ic_ap2p=-80u
++ tau0=0.5n Cmtj=2f
+Ibias1 GND vp1 PWL(0 0 2n 0 2.05n 130u 8n 130u 8.05n 0 14n 0)
+Xmtj_fast vp2 GND s2 mtj_dyn PARAMS: RP=4000 TMR0=2.0 Vh=0.6 state_init=0 Ic_p2ap=70u Ic_ap2p=-55u
++ tau0=0.3n Cmtj=3f
+Ibias2 GND vp2 PWL(0 0 2n 0 2.05n 130u 8n 130u 8.05n 0 14n 0)
+**** begin user architecture code
+
+.include ../models/mtj_behav.lib
+.options reltol=1e-6 abstol=1e-12 vntol=1e-9 method=gear
+.tran 0.02n 14n uic
+.control
+run
+set wr_vecnames
+set wr_singlescale
+wrdata ../data/sim_day10_xschem_param.txt v(vp1) v(s1) v(vp2) v(s2)
+quit
+.endc
+
+**** end user architecture code
+**.ends
+.GLOBAL GND
+.end
