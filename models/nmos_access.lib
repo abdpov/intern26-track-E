@@ -1,0 +1,10 @@
+* Baseline NMOS Access Transistor Model for 1T-1MTJ STT-MRAM Bitcell
+* Representative 65nm/90nm-class baseline access FET (Vth0 = 0.40 V, body-effect gamma = 0.4 V^0.5)
+.model nmos_acc nmos (
++ level=1
++ vto=0.40
++ kp=250u
++ gamma=0.40
++ phi=0.65
++ lambda=0.05
++ )

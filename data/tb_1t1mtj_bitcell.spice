@@ -1,0 +1,27 @@
+** sch_path: /mnt/c/Users/User/mtj-ngspice-model/schematics/tb_1t1mtj_bitcell.sch
+**.subckt tb_1t1mtj_bitcell
+Xmtj bl mid state_out mtj_dyn PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0 Ic_p2ap=100u Ic_ap2p=-80u
++ tau0=0.5n Cmtj=2f
+M1 mid wl sl GND nmos_acc w=0.5u l=0.1u m=1
+Vbl net1 GND PWL(0 0 2n 0 2.05n 1.0 12n 1.0 12.05n 0 28n 0)
+Vwl wl GND PWL(0 0 2n 0 2.05n 1.2 12n 1.2 12.05n 0 16n 0 16.05n 1.2 26n 1.2 26.05n 0 28n 0)
+Vsl sl GND PWL(0 0 16n 0 16.05n 1.0 26n 1.0 26.05n 0 28n 0)
+Vmeas net1 bl 0
+**** begin user architecture code
+
+.include ../models/mtj_behav.lib
+.include ../models/nmos_access.lib
+.options reltol=1e-6 abstol=1e-12 vntol=1e-9 method=gear
+.tran 0.02n 28n uic
+.control
+run
+set wr_vecnames
+set wr_singlescale
+wrdata ../data/sim_day11_1t1mtj.txt v(bl) v(wl) v(sl) v(mid) i(Vmeas) v(state_out) v(Xmtj.r_eff)
+quit
+.endc
+
+**** end user architecture code
+**.ends
+.GLOBAL GND
+.end
