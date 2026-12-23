@@ -4,12 +4,12 @@
 
 * Calibrated preset: pmtj_base
 *   RP=2500.00 Ohm, TMR0=1.5000, Vh=0.5000 V, Ic_p2ap=113.66 uA, Ic_ap2p=-80.24 uA
-.subckt mtj_pmtj_base p n state_out PARAMS: state_init=0 tau0=0.5n Cmtj=2f
-Xcore p n state_out mtj_dyn PARAMS: RP=2500.00 TMR0=1.5000 Vh=0.5000 state_init={state_init} Ic_p2ap=113.66u Ic_ap2p=-80.24u tau0={tau0} Cmtj={Cmtj}
+.subckt mtj_pmtj_base p n PARAMS: state_init=0 dyn=2 tau0=0.5n Cmtj=2f
+Xcore p n mtj_behav PARAMS: RP=2500.00 TMR0=1.5000 Vh=0.5000 state_init={state_init} dyn={dyn} Ic_p2ap=113.66u Ic_ap2p=-80.24u tau0={tau0} Cmtj={Cmtj}
 .ends mtj_pmtj_base
 
 * Calibrated preset: ipmtj_thick
 *   RP=4200.23 Ohm, TMR0=1.8476, Vh=0.4205 V, Ic_p2ap=221.45 uA, Ic_ap2p=-181.37 uA
-.subckt mtj_ipmtj_thick p n state_out PARAMS: state_init=0 tau0=0.8n Cmtj=3.5f
-Xcore p n state_out mtj_dyn PARAMS: RP=4200.23 TMR0=1.8476 Vh=0.4205 state_init={state_init} Ic_p2ap=221.45u Ic_ap2p=-181.37u tau0={tau0} Cmtj={Cmtj}
+.subckt mtj_ipmtj_thick p n PARAMS: state_init=0 dyn=2 tau0=0.8n Cmtj=3.5f
+Xcore p n mtj_behav PARAMS: RP=4200.23 TMR0=1.8476 Vh=0.4205 state_init={state_init} dyn={dyn} Ic_p2ap=221.45u Ic_ap2p=-181.37u tau0={tau0} Cmtj={Cmtj}
 .ends mtj_ipmtj_thick

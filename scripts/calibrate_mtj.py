@@ -130,9 +130,9 @@ def write_mtj_library(devices: list[dict]) -> Path:
                 f"* Calibrated preset: {d['name']}",
                 f"*   RP={d['RP']:.2f} Ohm, TMR0={d['TMR0']:.4f}, Vh={d['Vh']:.4f} V, "
                 f"Ic_p2ap={d['Ic_P2AP_uA']:.2f} uA, Ic_ap2p={d['Ic_AP2P_uA']:.2f} uA",
-                f".subckt {sub_name} p n state_out PARAMS: state_init=0 tau0={d['tau0']} Cmtj={d['Cmtj']}",
-                f"Xcore p n state_out mtj_dyn PARAMS: RP={d['RP']:.2f} TMR0={d['TMR0']:.4f} Vh={d['Vh']:.4f} "
-                f"state_init={{state_init}} Ic_p2ap={d['Ic_P2AP_uA']:.2f}u Ic_ap2p={d['Ic_AP2P_uA']:.2f}u "
+                f".subckt {sub_name} p n PARAMS: state_init=0 dyn=2 tau0={d['tau0']} Cmtj={d['Cmtj']}",
+                f"Xcore p n mtj_behav PARAMS: RP={d['RP']:.2f} TMR0={d['TMR0']:.4f} Vh={d['Vh']:.4f} "
+                f"state_init={{state_init}} dyn={{dyn}} Ic_p2ap={d['Ic_P2AP_uA']:.2f}u Ic_ap2p={d['Ic_AP2P_uA']:.2f}u "
                 f"tau0={{tau0}} Cmtj={{Cmtj}}",
                 f".ends {sub_name}",
                 "",
