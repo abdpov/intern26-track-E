@@ -1,0 +1,38 @@
+* Day 19 Testbench: 1T-1MTJ Read Sense-Amplifier Reference Comparison
+* Compares bitcell read current (P and AP) against 1T-1R_ref mid-point reference
+* R_ref = (RP + RAP0) / 2 = (2500 + 6250) / 2 = 4375 Ohm
+
+.include mtj_behav.lib
+.include nmos_access.lib
+
+* Read bias: safe low-bias V_BL = 0.20 V, V_WL = 1.20 V
+Vbl bl_src 0 PWL(0 0 1n 0 1.05n 0.20 11n 0.20 11.05n 0 12n 0)
+Vwl wl 0 PWL(0 0 1n 0 1.05n 1.20 11n 1.20 11.05n 0 12n 0)
+
+* Branch 1: Bitcell in P state (state_init=0)
+Vmeas_p bl_src bl_p DC 0
+Xmtj_p bl_p mid_p s_p mtj_dyn PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=0 Ic_p2ap=100u Ic_ap2p=-80u tau0=0.5n Cmtj=2f
+Mp mid_p wl 0 0 nmos_acc w=0.5u l=0.1u m=1
+
+* Branch 2: Bitcell in AP state (state_init=1)
+Vmeas_ap bl_src bl_ap DC 0
+Xmtj_ap bl_ap mid_ap s_ap mtj_dyn PARAMS: RP=2500 TMR0=1.5 Vh=0.5 state_init=1 Ic_p2ap=100u Ic_ap2p=-80u tau0=0.5n Cmtj=2f
+Map mid_ap wl 0 0 nmos_acc w=0.5u l=0.1u m=1
+
+* Branch 3: Mid-point Reference (1T + R_ref = 4375 Ohm)
+Vmeas_ref bl_src bl_ref DC 0
+Rref bl_ref mid_ref 4375
+Mref mid_ref wl 0 0 nmos_acc w=0.5u l=0.1u m=1
+
+.options reltol=1e-6 abstol=1e-12 vntol=1e-9 method=gear
+.tran 0.05n 12n uic
+
+.control
+run
+set wr_vecnames
+set wr_singlescale
+wrdata ../data/sim_day19_sense_amp.txt i(Vmeas_p) i(Vmeas_ap) i(Vmeas_ref) v(s_p) v(s_ap)
+quit
+.endc
+
+.end
